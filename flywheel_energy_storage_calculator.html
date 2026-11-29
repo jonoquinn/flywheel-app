@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flywheel Energy Storage Calculator</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter and JetBrains Mono fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom dark engineering range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.5), 0 2px 6px rgba(0, 0, 0, 0.5);
+      margin-top: -7px;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      background: #7dd3fc;
+      transform: scale(1.08);
+    }
+    input[type="range"]:focus::-webkit-slider-thumb {
+      outline: 2px solid rgba(56, 189, 248, 0.4);
+      outline-offset: 2px;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.5), 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Top Navigation & Presets Bar -->
+  <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9" />
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 3v6M12 15v6M3 12h6M15 12h6" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-50 leading-tight">
+            Flywheel Energy Storage Calculator
+          </h1>
+          <p class="text-xs text-slate-400">
+            Multi-scale rotational kinetic energy, stress-limit RPM, and physical mass scaling
+          </p>
+        </div>
+      </div>
+
+      <!-- 4 One-Click Scale Presets -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mr-1 hidden sm:inline">Presets:</span>
+        <button type="button" data-preset="centrifuge" class="preset-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-sky-500/15 hover:border-sky-500/40 hover:text-sky-300 transition">
+          Lab Centrifuge (0.4 m)
+        </button>
+        <button type="button" data-preset="worked" class="preset-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-sky-500/15 hover:border-sky-500/40 hover:text-sky-300 transition">
+          Worked Example (0.5 m)
+        </button>
+        <button type="button" data-preset="grid" class="preset-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-sky-500/15 hover:border-sky-500/40 hover:text-sky-300 transition">
+          Grid Flywheel (2 m)
+        </button>
+        <button type="button" data-preset="km" class="preset-btn px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-sky-500/15 hover:border-sky-500/40 hover:text-sky-300 transition">
+          1 km Megastructure
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Column: Interactive Controls -->
+      <section class="lg:col-span-6 bg-slate-900 rounded-2xl border border-slate-800 shadow-xl p-5 sm:p-6 space-y-6">
+
+        <!-- 1. Outer Diameter with Selectable Units -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-baseline gap-2">
+              <label for="diameter-input" class="text-sm font-semibold text-slate-200">
+                Outer Diameter <span class="text-slate-500 font-normal">(D)</span>
+              </label>
+              <span id="diameter-meters-badge" class="font-mono text-xs text-sky-400 bg-sky-500/10 border border-sky-500/20 px-2 py-0.5 rounded-md tabular-nums">
+                = 0.5 m
+              </span>
+            </div>
+
+            <!-- Segmented Unit Selector -->
+            <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800" role="group" aria-label="Diameter unit selector">
+              <button type="button" data-unit="m" class="unit-btn px-2.5 py-1 text-xs font-mono font-medium rounded-md transition">m</button>
+              <button type="button" data-unit="m10" class="unit-btn px-2.5 py-1 text-xs font-mono font-medium rounded-md transition">m × 10</button>
+              <button type="button" data-unit="m100" class="unit-btn px-2.5 py-1 text-xs font-mono font-medium rounded-md transition">m × 100</button>
+              <button type="button" data-unit="km" class="unit-btn px-2.5 py-1 text-xs font-mono font-medium rounded-md transition">km</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <input
+              id="diameter-slider"
+              type="range"
+              min="0.1"
+              max="10"
+              step="0.05"
+              value="0.5"
+              class="flex-1"
+              aria-label="Outer Diameter Slider"
+            />
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input
+                id="diameter-input"
+                type="number"
+                min="0.0001"
+                step="any"
+                value="0.5"
+                class="w-24 px-2.5 py-1.5 text-right font-mono text-sm font-semibold tabular-nums rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none transition"
+              />
+              <span id="diameter-unit-label" class="text-xs font-mono font-medium text-slate-400 w-12">m</span>
+            </div>
+          </div>
+          <div class="flex justify-between text-[11px] font-mono text-slate-500">
+            <span id="d-min-label">0.1 m</span>
+            <span id="d-mid-label">5 m</span>
+            <span id="d-max-label">10 m</span>
+          </div>
+        </div>
+
+        <!-- 2. Rotor Material Selector -->
+        <div class="space-y-2.5 pt-4 border-t border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="material-select" class="text-sm font-semibold text-slate-200">
+              Rotor Material
+            </label>
+            <div class="flex items-center gap-2 text-xs font-mono">
+              <span id="mat-density-badge" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 tabular-nums">7,850 kg/m³</span>
+              <span id="mat-limit-badge" class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 tabular-nums">Limit: 500 m/s</span>
+            </div>
+          </div>
+          <select
+            id="material-select"
+            class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-slate-100 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none transition cursor-pointer"
+          >
+            <optgroup label="Engineering Materials">
+              <option value="mild_steel">Mild Steel (7,850 kg/m³ · 300 m/s limit)</option>
+              <option value="hs_steel" selected>High-Strength Steel (7,850 kg/m³ · 500 m/s limit)</option>
+              <option value="al7075">Aluminium 7075 (2,810 kg/m³ · 550 m/s limit)</option>
+              <option value="titanium">Titanium Alloy (4,430 kg/m³ · 750 m/s limit)</option>
+              <option value="carbon">Carbon Fiber Composite (1,600 kg/m³ · 1,200 m/s limit)</option>
+            </optgroup>
+            <optgroup label="Geological / Rock Materials">
+              <option value="chalk">Chalk (2,100 kg/m³ · 20 m/s limit)</option>
+              <option value="sandstone">Sandstone (2,300 kg/m³ · 35 m/s limit)</option>
+              <option value="limestone">Hard Limestone (2,650 kg/m³ · 55 m/s limit)</option>
+              <option value="granite">Granite &amp; Igneous (2,750 kg/m³ · 65 m/s limit)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <!-- 3. Auto-Scaled Rotating Mass (m) -->
+        <div class="space-y-2.5 pt-4 border-t border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <label for="mass-input" class="text-sm font-semibold text-slate-200">
+                Rotating Mass <span class="text-slate-500 font-normal">(m)</span>
+              </label>
+              <span id="mass-mode-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                Auto-scaled
+              </span>
+              <button
+                type="button"
+                id="mass-reset-btn"
+                class="hidden text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800 text-sky-400 border border-slate-700 hover:bg-slate-700 transition"
+              >
+                Reset to Auto
+              </button>
+            </div>
+            <span id="mass-human-badge" class="font-mono text-xs text-slate-400 tabular-nums"></span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Logarithmic slider mapped 0..1000 from 0.05x to 20x of m_auto -->
+            <input
+              id="mass-slider"
+              type="range"
+              min="0"
+              max="1000"
+              step="1"
+              value="500"
+              class="flex-1"
+              aria-label="Rotating Mass Logarithmic Slider"
+            />
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input
+                id="mass-input"
+                type="number"
+                min="0"
+                step="any"
+                class="w-32 px-2.5 py-1.5 text-right font-mono text-sm font-semibold tabular-nums rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none transition"
+              />
+              <span class="text-xs font-mono font-medium text-slate-400 w-7">kg</span>
+            </div>
+          </div>
+          <div class="flex justify-between text-[11px] font-mono text-slate-500 tabular-nums">
+            <span id="mass-min-label">0.05×</span>
+            <span id="mass-auto-label" class="text-slate-400">Auto (1×)</span>
+            <span id="mass-max-label">20×</span>
+          </div>
+        </div>
+
+        <!-- 4. Stress-Limit-Aware Rotational Speed (N in RPM) -->
+        <div class="space-y-2.5 pt-4 border-t border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <label for="rpm-input" class="text-sm font-semibold text-slate-200">
+                Rotational Speed <span class="text-slate-500 font-normal">(N)</span>
+              </label>
+              <button
+                type="button"
+                id="rpm-snap-btn"
+                class="hidden text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800 text-sky-400 border border-slate-700 hover:bg-slate-700 transition"
+              >
+                Snap to 95%
+              </button>
+            </div>
+            <span id="rpm-limit-text" class="font-mono text-[11px] text-rose-400 tabular-nums">
+              100% Limit: 19,099 RPM
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Slider wrapper with redline tick at 100% / 125% = 80% -->
+            <div class="relative flex-1 pt-1 pb-3">
+              <input
+                id="rpm-slider"
+                type="range"
+                min="0"
+                max="23873"
+                step="1"
+                value="18144"
+                class="w-full relative z-10"
+                aria-label="Rotational Speed Slider"
+              />
+              <!-- Redline tick marker at 80% (100% / 125%) -->
+              <div
+                class="absolute top-0 bottom-0 pointer-events-none flex flex-col items-center"
+                style="left: 80%; transform: translateX(-50%);"
+                title="100% Material Safe Tip Speed Limit"
+              >
+                <div class="w-0.5 h-4 bg-rose-500/85 rounded-full"></div>
+                <span class="text-[9px] font-mono font-bold text-rose-400 leading-none mt-0.5 whitespace-nowrap">100% LIMIT</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input
+                id="rpm-input"
+                type="number"
+                min="0"
+                step="any"
+                class="w-28 px-2.5 py-1.5 text-right font-mono text-sm font-semibold tabular-nums rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20 outline-none transition"
+              />
+              <span class="text-xs font-mono font-medium text-slate-400 w-7">RPM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Rotor Geometry (Shape Factor k) -->
+        <div class="space-y-2.5 pt-4 border-t border-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-semibold text-slate-200">
+              Rotor Geometry <span class="text-slate-500 font-normal">(Shape Factor k)</span>
+            </span>
+            <span id="k-badge" class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20 tabular-nums">
+              k = 0.50
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="shape-buttons">
+            <button type="button" data-shape="disc" data-k="0.50" class="shape-btn px-3 py-2 text-left rounded-xl border text-xs transition">
+              <div class="font-semibold">Solid Disc</div>
+              <div class="font-mono text-[11px] opacity-75">k = 0.50</div>
+            </button>
+            <button type="button" data-shape="hollow" data-k="0.75" class="shape-btn px-3 py-2 text-left rounded-xl border text-xs transition">
+              <div class="font-semibold">Hollow Cylinder</div>
+              <div class="font-mono text-[11px] opacity-75">k = 0.75</div>
+            </button>
+            <button type="button" data-shape="ring" data-k="1.00" class="shape-btn px-3 py-2 text-left rounded-xl border text-xs transition">
+              <div class="font-semibold">Thin Ring</div>
+              <div class="font-mono text-[11px] opacity-75">k = 1.00</div>
+            </button>
+            <button type="button" data-shape="tapered" data-k="0.35" class="shape-btn px-3 py-2 text-left rounded-xl border text-xs transition">
+              <div class="font-semibold">Tapered / Lab</div>
+              <div class="font-mono text-[11px] opacity-75">k = 0.35</div>
+            </button>
+            <button type="button" data-shape="custom" class="shape-btn px-3 py-2 text-left rounded-xl border text-xs transition col-span-2 sm:col-span-2">
+              <div class="font-semibold">Custom Factor</div>
+              <div class="font-mono text-[11px] opacity-75">0.05 – 1.00</div>
+            </button>
+          </div>
+
+          <div id="custom-k-container" class="hidden flex items-center justify-between gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800">
+            <label for="custom-k-input" class="text-xs font-medium text-slate-400">Custom Shape Factor (0.05 – 1.00):</label>
+            <input
+              id="custom-k-input"
+              type="number"
+              min="0.05"
+              max="1.00"
+              step="0.01"
+              value="0.60"
+              class="w-24 px-2.5 py-1 text-right font-mono text-sm font-semibold tabular-nums rounded-lg bg-slate-900 border border-slate-700 text-slate-100 focus:border-sky-500 outline-none"
+            />
+          </div>
+        </div>
+
+        <!-- 6. Usable Speed Window (Min Cut-off Speed) -->
+        <div class="space-y-2 pt-4 border-t border-slate-800">
+          <div class="flex items-center justify-between">
+            <label for="cutoff-slider" class="text-sm font-semibold text-slate-200">
+              Min Cut-off Speed <span class="text-slate-500 font-normal">(% of Max RPM)</span>
+            </label>
+            <span id="dod-display" class="font-mono text-xs font-medium text-emerald-400 tabular-nums">
+              75.0% usable (DoD)
+            </span>
+          </div>
+          <div class="flex items-center gap-3">
+            <input
+              id="cutoff-slider"
+              type="range"
+              min="0"
+              max="95"
+              step="1"
+              value="50"
+              class="flex-1"
+              aria-label="Minimum Cut-off Speed Percentage"
+            />
+            <span id="cutoff-display" class="font-mono text-xs font-semibold text-slate-300 w-10 text-right tabular-nums">50%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Outputs, Metrics & Live Visualization -->
+      <section class="lg:col-span-6 space-y-6">
+
+        <!-- Primary Energy Readouts & Live Rotor SVG -->
+        <div class="bg-slate-900 rounded-2xl border border-slate-800 shadow-xl p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <!-- Energy Readouts -->
+            <div class="space-y-4 flex-1">
+              <!-- Total Stored Energy -->
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-wider text-sky-400 mb-1">
+                  Total Stored Energy
+                </div>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                  <span id="total-energy-value" class="text-4xl sm:text-5xl font-bold font-mono tracking-tight text-white tabular-nums">
+                    —
+                  </span>
+                  <span id="total-energy-unit" class="text-xl sm:text-2xl font-semibold text-slate-400">
+                    Wh
+                  </span>
+                </div>
+              </div>
+
+              <!-- Usable Stored Energy -->
+              <div class="pt-3 border-t border-slate-800">
+                <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+                  <span class="font-medium uppercase tracking-wider text-emerald-400">Usable Stored Energy</span>
+                  <span id="usable-window-label" class="font-mono text-[11px] text-slate-500">50%–100% RPM</span>
+                </div>
+                <div class="flex items-baseline gap-2 flex-wrap">
+                  <span id="usable-energy-value" class="text-2xl sm:text-3xl font-bold font-mono text-emerald-300 tabular-nums">
+                    —
+                  </span>
+                  <span id="usable-energy-unit" class="text-base sm:text-lg font-semibold text-emerald-500/80">
+                    Wh
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Animated Rotor Cross-Section -->
+            <div class="flex flex-col items-center justify-center shrink-0 bg-slate-950/80 rounded-2xl border border-slate-800 p-4 w-full sm:w-44">
+              <svg id="rotor-svg" viewBox="0 0 120 120" class="w-32 h-32 overflow-visible" aria-label="Animated flywheel rotor cross-section">
+                <defs>
+                  <radialGradient id="discGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.35" />
+                    <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.95" />
+                  </radialGradient>
+                  <radialGradient id="taperGrad" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#94a3b8" />
+                    <stop offset="55%" stop-color="#94a3b8" stop-opacity="0.65" />
+                    <stop offset="100%" stop-color="#0f172a" />
+                  </radialGradient>
+                  <filter id="rimGlow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="3.5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+
+                <!-- Static outer housing guide -->
+                <circle cx="60" cy="60" r="54" fill="none" stroke="#334155" stroke-width="1" stroke-dasharray="3 3" />
+
+                <!-- Dynamic Rim Stress Glow Ring -->
+                <circle id="rotor-glow-ring" cx="60" cy="60" r="48" fill="none" stroke="transparent" stroke-width="3.5" filter="url(#rimGlow)" />
+
+                <!-- Rotating Group -->
+                <g id="rotor-group" transform="rotate(0 60 60)">
+                  <g id="rotor-geometry"></g>
+                  <!-- High-contrast reference markers for unmistakable rotation -->
+                  <line x1="60" y1="12" x2="60" y2="24" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round" opacity="0.95" />
+                  <line x1="60" y1="96" x2="60" y2="108" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round" opacity="0.95" />
+                  <line x1="12" y1="60" x2="24" y2="60" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+                  <line x1="96" y1="60" x2="108" y2="60" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round" opacity="0.45" />
+                  <!-- Center shaft -->
+                  <circle cx="60" cy="60" r="6" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5" />
+                </g>
+              </svg>
+              <span id="rotor-shape-caption" class="text-[11px] font-mono text-slate-400 mt-1.5 text-center">
+                Solid Disc (k = 0.50)
+              </span>
+            </div>
+          </div>
+
+          <!-- Material Stress Regime & Utilization Bar -->
+          <div class="mt-5 pt-4 border-t border-slate-800 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-medium text-slate-400">Material Stress Regime:</span>
+              <div id="stress-badge" class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border">
+                <span id="stress-dot" class="w-2 h-2 rounded-full"></span>
+                <span id="stress-text">Safe</span>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="h-2 w-full bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                <div id="stress-bar" class="h-full rounded-full transition-all duration-150" style="width: 95%;"></div>
+              </div>
+              <div class="flex justify-between text-[11px] font-mono text-slate-500 tabular-nums">
+                <span id="stress-pct-label">95.0% of safe tip speed</span>
+                <span id="stress-limit-label">Limit: 500 m/s</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Engineering Metrics Grid -->
+        <div class="grid grid-cols-2 gap-4">
+          <!-- Outer Tip Speed -->
+          <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4">
+            <div class="text-xs font-medium text-slate-400 mb-1">Outer Rim Tip Speed</div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="metric-tipspeed" class="text-xl sm:text-2xl font-bold font-mono text-slate-100 tabular-nums">0</span>
+              <span class="text-xs font-mono text-slate-400">m/s</span>
+            </div>
+            <div id="metric-mach" class="text-xs font-mono text-slate-500 mt-1 tabular-nums">Mach 0.00</div>
+          </div>
+
+          <!-- Specific Energy -->
+          <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4">
+            <div class="text-xs font-medium text-slate-400 mb-1">Specific Energy</div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="metric-specific" class="text-xl sm:text-2xl font-bold font-mono text-slate-100 tabular-nums">0</span>
+              <span class="text-xs font-mono text-slate-400">Wh/kg</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-1">Total energy per kg</div>
+          </div>
+
+          <!-- Moment of Inertia -->
+          <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4">
+            <div class="text-xs font-medium text-slate-400 mb-1">Moment of Inertia (I)</div>
+            <div class="flex items-baseline gap-1.5 flex-wrap">
+              <span id="metric-inertia" class="text-xl sm:text-2xl font-bold font-mono text-slate-100 tabular-nums">0</span>
+              <span class="text-xs font-mono text-slate-400">kg·m²</span>
+            </div>
+            <div id="metric-omega" class="text-xs font-mono text-slate-500 mt-1 tabular-nums">ω = 0 rad/s</div>
+          </div>
+
+          <!-- Stored Energy in Joules -->
+          <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4">
+            <div class="text-xs font-medium text-slate-400 mb-1">Total Energy (SI)</div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="metric-joules-val" class="text-xl sm:text-2xl font-bold font-mono text-slate-100 tabular-nums">0</span>
+              <span id="metric-joules-unit" class="text-xs font-mono text-slate-400">J</span>
+            </div>
+            <div class="text-xs font-mono text-slate-500 mt-1">Aspect H = 0.1·D</div>
+          </div>
+        </div>
+
+        <!-- Collapsible Formula Reference -->
+        <details class="bg-slate-900 rounded-2xl border border-slate-800 group">
+          <summary class="px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-400 cursor-pointer flex items-center justify-between select-none list-none hover:text-slate-200 transition">
+            <span>Physics &amp; Scaling Formulas</span>
+            <svg class="w-4 h-4 text-slate-500 transition-transform group-open:rotate-180" viewBox="0 0 20 20" fill="currentColor">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+            </svg>
+          </summary>
+          <div class="px-5 pb-4 pt-2 border-t border-slate-800 text-xs text-slate-400 space-y-2.5">
+            <div class="bg-slate-950 rounded-xl p-3 font-mono text-sky-300 border border-slate-800 overflow-x-auto">
+              E<sub>Wh</sub> = (π² / 25,920,000) · k · m · D² · N²
+            </div>
+            <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono text-slate-400">
+              <li>v<sub>tip</sub> = π · D · N / 60 [m/s]</li>
+              <li>I = k · m · (D / 2)² [kg·m²]</li>
+              <li>m<sub>auto</sub> = ρ · (π/4) · D² · (0.1·D) · fill</li>
+              <li>E<sub>usable</sub> = E<sub>Wh</sub> · [1 − (N<sub>min</sub>/N<sub>max</sub>)²]</li>
+            </ul>
+          </div>
+        </details>
+
+      </section>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Flywheel Energy Storage Calculator
+     * Self-contained multi-scale physics engine, UI state manager, and live SVG animator.
+     */
+    (function () {
+      'use strict';
+
+      // --- 1. Constants & Material/Geometry Lookup Tables ---
+      const UNITS = {
+        m:    { label: 'm',       multiplier: 1,    min: 0.1, max: 10, step: 0.05, defaultVal: 0.5 },
+        m10:  { label: 'm × 10',  multiplier: 10,   min: 1,   max: 10, step: 0.1,  defaultVal: 2.0 },
+        m100: { label: 'm × 100', multiplier: 100,  min: 1,   max: 10, step: 0.1,  defaultVal: 1.0 },
+        km:   { label: 'km',      multiplier: 1000, min: 1,   max: 10, step: 0.1,  defaultVal: 1.0 }
+      };
+
+      const MATERIALS = {
+        mild_steel: { name: 'Mild Steel',             density: 7850, safeTipSpeed: 300,  tint: '#64748b' },
+        hs_steel:   { name: 'High-Strength Steel',    density: 7850, safeTipSpeed: 500,  tint: '#94a3b8' },
+        al7075:     { name: 'Aluminium 7075',         density: 2810, safeTipSpeed: 550,  tint: '#cbd5e1' },
+        titanium:   { name: 'Titanium Alloy',         density: 4430, safeTipSpeed: 750,  tint: '#a8a29e' },
+        carbon:     { name: 'Carbon Fiber Composite', density: 1600, safeTipSpeed: 1200, tint: '#334155' },
+        chalk:      { name: 'Chalk',                  density: 2100, safeTipSpeed: 20,   tint: '#e7e5e4' },
+        sandstone:  { name: 'Sandstone',              density: 2300, safeTipSpeed: 35,   tint: '#d6b88d' },
+        limestone:  { name: 'Hard Limestone',         density: 2650, safeTipSpeed: 55,   tint: '#a8a9ad' },
+        granite:    { name: 'Granite & Igneous',      density: 2750, safeTipSpeed: 65,   tint: '#78716c' }
+      };
+
+      const SHAPES = {
+        disc:    { name: 'Solid Disc',      k: 0.50, fill: 1.00 },
+        hollow:  { name: 'Hollow Cylinder', k: 0.75, fill: 0.65 },
+        ring:    { name: 'Thin Ring',       k: 1.00, fill: 0.25 },
+        tapered: { name: 'Tapered / Lab',   k: 0.35, fill: 0.55 },
+        custom:  { name: 'Custom Rotor',    k: 0.60, fill: 0.80 }
+      };
+
+      // --- 2. Application State ---
+      const state = {
+        unit: 'm',
+        diameterVal: 0.5,
+        material: 'hs_steel',
+        shape: 'disc',
+        k: 0.50,
+        mass: 0,
+        massAuto: 0,
+        massManual: false,
+        rpm: 0,
+        safeLimitRpm: 0,
+        rpmManual: false,
+        cutoffPct: 50
+      };
+
+      // --- 3. DOM References ---
+      const unitBtns = document.querySelectorAll('.unit-btn');
+      const diameterSlider = document.getElementById('diameter-slider');
+      const diameterInput = document.getElementById('diameter-input');
+      const diameterUnitLabel = document.getElementById('diameter-unit-label');
+      const diameterMetersBadge = document.getElementById('diameter-meters-badge');
+      const dMinLabel = document.getElementById('d-min-label');
+      const dMidLabel = document.getElementById('d-mid-label');
+      const dMaxLabel = document.getElementById('d-max-label');
+
+      const materialSelect = document.getElementById('material-select');
+      const matDensityBadge = document.getElementById('mat-density-badge');
+      const matLimitBadge = document.getElementById('mat-limit-badge');
+
+      const massSlider = document.getElementById('mass-slider');
+      const massInput = document.getElementById('mass-input');
+      const massModeBadge = document.getElementById('mass-mode-badge');
+      const massResetBtn = document.getElementById('mass-reset-btn');
+      const massHumanBadge = document.getElementById('mass-human-badge');
+      const massMinLabel = document.getElementById('mass-min-label');
+      const massAutoLabel = document.getElementById('mass-auto-label');
+      const massMaxLabel = document.getElementById('mass-max-label');
+
+      const rpmSlider = document.getElementById('rpm-slider');
+      const rpmInput = document.getElementById('rpm-input');
+      const rpmLimitText = document.getElementById('rpm-limit-text');
+      const rpmSnapBtn = document.getElementById('rpm-snap-btn');
+
+      const shapeBtns = document.querySelectorAll('.shape-btn');
+      const customKContainer = document.getElementById('custom-k-container');
+      const customKInput = document.getElementById('custom-k-input');
+      const kBadge = document.getElementById('k-badge');
+
+      const cutoffSlider = document.getElementById('cutoff-slider');
+      const cutoffDisplay = document.getElementById('cutoff-display');
+      const dodDisplay = document.getElementById('dod-display');
+
+      const presetBtns = document.querySelectorAll('.preset-btn');
+
+      const totalEnergyValue = document.getElementById('total-energy-value');
+      const totalEnergyUnit = document.getElementById('total-energy-unit');
+      const usableEnergyValue = document.getElementById('usable-energy-value');
+      const usableEnergyUnit = document.getElementById('usable-energy-unit');
+      const usableWindowLabel = document.getElementById('usable-window-label');
+
+      const stressBadge = document.getElementById('stress-badge');
+      const stressDot = document.getElementById('stress-dot');
+      const stressText = document.getElementById('stress-text');
+      const stressBar = document.getElementById('stress-bar');
+      const stressPctLabel = document.getElementById('stress-pct-label');
+      const stressLimitLabel = document.getElementById('stress-limit-label');
+
+      const metricTipspeed = document.getElementById('metric-tipspeed');
+      const metricMach = document.getElementById('metric-mach');
+      const metricSpecific = document.getElementById('metric-specific');
+      const metricInertia = document.getElementById('metric-inertia');
+      const metricOmega = document.getElementById('metric-omega');
+      const metricJoulesVal = document.getElementById('metric-joules-val');
+      const metricJoulesUnit = document.getElementById('metric-joules-unit');
+
+      const rotorGroup = document.getElementById('rotor-group');
+      const rotorGeometry = document.getElementById('rotor-geometry');
+      const rotorGlowRing = document.getElementById('rotor-glow-ring');
+      const rotorShapeCaption = document.getElementById('rotor-shape-caption');
+
+      // --- 4. Formatting & Scaling Helpers ---
+      function getDiameterMeters() {
+        const val = isFinite(state.diameterVal) && state.diameterVal > 0 ? state.diameterVal : 0.0001;
+        return val * UNITS[state.unit].multiplier;
+      }
+
+      function formatNumber(num, maxDec = 2) {
+        if (!isFinite(num) || isNaN(num) || num === 0) return '0';
+        const abs = Math.abs(num);
+        if (abs >= 1e9) return num.toExponential(2);
+        if (abs >= 100) return num.toLocaleString('en-US', { maximumFractionDigits: 1 });
+        if (abs >= 1) return num.toLocaleString('en-US', { maximumFractionDigits: maxDec });
+        if (abs >= 0.001) return num.toLocaleString('en-US', { maximumFractionDigits: 3 });
+        return num.toExponential(2);
+      }
+
+      function formatScientificOrClean(num) {
+        if (!isFinite(num) || isNaN(num) || num === 0) return '0';
+        const abs = Math.abs(num);
+        if (abs >= 1e6 || abs < 0.01) return num.toExponential(2);
+        return formatNumber(num, 2);
+      }
+
+      function formatEnergyWh(wh) {
+        if (!isFinite(wh) || isNaN(wh) || wh <= 0) return { num: '0', unit: 'Wh' };
+        if (wh < 1) {
+          const mWh = wh * 1000;
+          return { num: formatNumber(mWh, 2), unit: 'mWh' };
+        }
+        const units = ['Wh', 'kWh', 'MWh', 'GWh', 'TWh', 'PWh'];
+        let scaled = wh;
+        let idx = 0;
+        while (scaled >= 1000 && idx < units.length - 1) {
+          scaled /= 1000;
+          idx++;
+        }
+        let numStr;
+        if (scaled >= 100) numStr = scaled.toLocaleString('en-US', { maximumFractionDigits: 1 });
+        else if (scaled >= 10) numStr = scaled.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        else numStr = scaled.toLocaleString('en-US', { maximumFractionDigits: 3 });
+        return { num: numStr, unit: units[idx] };
+      }
+
+      function formatScaledSI(val, units) {
+        if (!isFinite(val) || isNaN(val) || val <= 0) return { num: '0', unit: units[0] };
+        let scaled = val;
+        let idx = 0;
+        while (scaled >= 1000 && idx < units.length - 1) {
+          scaled /= 1000;
+          idx++;
+        }
+        let numStr;
+        if (scaled >= 100) numStr = scaled.toLocaleString('en-US', { maximumFractionDigits: 1 });
+        else if (scaled >= 10) numStr = scaled.toLocaleString('en-US', { maximumFractionDigits: 2 });
+        else numStr = scaled.toLocaleString('en-US', { maximumFractionDigits: 3 });
+        return { num: numStr, unit: units[idx] };
+      }
+
+      function formatCompactMass(kg) {
+        if (!isFinite(kg) || kg <= 0) return '0 kg';
+        if (kg < 1000) return `${formatNumber(kg, 1)} kg`;
+        const { num, unit } = formatScaledSI(kg / 1000, ['t', 'kt', 'Mt', 'Gt', 'Tt']);
+        return `${num} ${unit}`;
+      }
+
+      function formatRpmForInput(rpm) {
+        if (!isFinite(rpm) || rpm <= 0) return 0;
+        if (rpm >= 100) return Math.round(rpm);
+        if (rpm >= 10) return Number(rpm.toFixed(2));
+        if (rpm >= 1) return Number(rpm.toFixed(3));
+        return Number(rpm.toFixed(4));
+      }
+
+      function formatMassForInput(kg) {
+        if (!isFinite(kg) || kg <= 0) return 0;
+        if (kg >= 100) return Math.round(kg);
+        if (kg >= 1) return Number(kg.toFixed(2));
+        return Number(kg.toFixed(4));
+      }
+
+      // --- 5. Dynamic Physical Scaling (Mass & RPM) ---
+      function computeAutoMass() {
+        const D = getDiameterMeters();
+        const density = MATERIALS[state.material].density;
+        const fill = SHAPES[state.shape].fill;
+        // Aspect ratio H = 0.1 * D
+        return density * (Math.PI / 4) * (D * D) * (0.1 * D) * fill;
+      }
+
+      function getMassLogBounds() {
+        const minM = Math.max(1e-4, state.massAuto * 0.05);
+        const maxM = Math.max(minM * 10, state.massAuto * 20);
+        return { minLog: Math.log(minM), maxLog: Math.log(maxM), minM, maxM };
+      }
+
+      function massToSlider(m) {
+        const { minLog, maxLog, minM, maxM } = getMassLogBounds();
+        const clamped = Math.min(Math.max(m, minM), maxM);
+        return Math.round(((Math.log(clamped) - minLog) / (maxLog - minLog)) * 1000);
+      }
+
+      function sliderToMass(sliderVal) {
+        const { minLog, maxLog } = getMassLogBounds();
+        return Math.exp(minLog + (sliderVal / 1000) * (maxLog - minLog));
+      }
+
+      function recalculateAutoMass(forceReset = false) {
+        state.massAuto = computeAutoMass();
+        if (forceReset || !state.massManual) {
+          state.mass = state.massAuto;
+          state.massManual = false;
+        }
+        updateMassUI();
+      }
+
+      function recalculateDynamicRpm(forceReset = true) {
+        const D = getDiameterMeters();
+        const safeTipSpeed = MATERIALS[state.material].safeTipSpeed;
+        state.safeLimitRpm = (60 * safeTipSpeed) / (Math.PI * D);
+
+        // Slider spans 0 to 125% of safeLimitRpm (so 100% limit sits at 80% track position)
+        const maxRpm = state.safeLimitRpm * 1.25;
+        // CRITICAL: Dynamic floating-point step sizing so tiny RPMs (e.g. 0.36 RPM) never round to 0
+        const dynamicStep = Math.max(1e-6, state.safeLimitRpm / 500);
+
+        rpmSlider.min = '0';
+        rpmSlider.max = String(maxRpm);
+        rpmSlider.step = String(dynamicStep);
+
+        if (forceReset) {
+          state.rpm = state.safeLimitRpm * 0.95;
+          state.rpmManual = false;
+        }
+        updateRpmUI();
+      }
+
+      // --- 6. UI Synchronization Functions ---
+      function updateDiameterUI() {
+        const u = UNITS[state.unit];
+        unitBtns.forEach((btn) => {
+          const active = btn.dataset.unit === state.unit;
+          btn.className = active
+            ? 'unit-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition bg-sky-500 text-slate-950 shadow-sm'
+            : 'unit-btn px-2.5 py-1 text-xs font-mono font-medium rounded-md transition text-slate-400 hover:text-slate-200';
+        });
+
+        diameterSlider.min = String(u.min);
+        diameterSlider.max = String(u.max);
+        diameterSlider.step = String(u.step);
+        diameterSlider.value = String(Math.min(Math.max(state.diameterVal, u.min), u.max));
+        diameterInput.value = String(state.diameterVal);
+        diameterUnitLabel.textContent = u.label;
+
+        dMinLabel.textContent = `${u.min} ${u.label}`;
+        dMidLabel.textContent = `${((u.min + u.max) / 2).toFixed(u.min < 1 ? 0 : 1)} ${u.label}`;
+        dMaxLabel.textContent = `${u.max} ${u.label}`;
+
+        diameterMetersBadge.textContent = `= ${formatNumber(getDiameterMeters(), 2)} m`;
+      }
+
+      function updateMaterialUI() {
+        const mat = MATERIALS[state.material];
+        materialSelect.value = state.material;
+        matDensityBadge.textContent = `${mat.density.toLocaleString('en-US')} kg/m³`;
+        matLimitBadge.textContent = `Limit: ${mat.safeTipSpeed.toLocaleString('en-US')} m/s`;
+        renderRotorSVG();
+      }
+
+      function updateMassUI(skipInputUpdate = false) {
+        const { minM, maxM } = getMassLogBounds();
+        massSlider.value = String(massToSlider(state.mass));
+        if (!skipInputUpdate) {
+          massInput.value = String(formatMassForInput(state.mass));
+        }
+
+        massMinLabel.textContent = formatCompactMass(minM);
+        massAutoLabel.textContent = `Auto: ${formatCompactMass(state.massAuto)}`;
+        massMaxLabel.textContent = formatCompactMass(maxM);
+        massHumanBadge.textContent = formatCompactMass(state.mass);
+
+        if (state.massManual) {
+          massModeBadge.textContent = 'Manual override';
+          massModeBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30';
+          massResetBtn.classList.remove('hidden');
+        } else {
+          massModeBadge.textContent = 'Auto-scaled';
+          massModeBadge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-400 border border-sky-500/20';
+          massResetBtn.classList.add('hidden');
+        }
+      }
+
+      function updateRpmUI(skipInputUpdate = false) {
+        const maxSliderVal = parseFloat(rpmSlider.max) || (state.safeLimitRpm * 1.25);
+        rpmSlider.value = String(Math.min(Math.max(state.rpm, 0), maxSliderVal));
+        if (!skipInputUpdate) {
+          rpmInput.value = String(formatRpmForInput(state.rpm));
+        }
+
+        rpmLimitText.textContent = `100% Limit: ${formatNumber(state.safeLimitRpm, 2)} RPM`;
+        if (state.rpmManual) {
+          rpmSnapBtn.classList.remove('hidden');
+        } else {
+          rpmSnapBtn.classList.add('hidden');
+        }
+      }
+
+      function updateShapeUI() {
+        shapeBtns.forEach((btn) => {
+          const active = btn.dataset.shape === state.shape;
+          btn.className = active
+            ? 'shape-btn px-3 py-2 text-left rounded-xl border text-xs transition bg-sky-500/15 border-sky-500/50 text-sky-200 shadow-sm'
+            : 'shape-btn px-3 py-2 text-left rounded-xl border text-xs transition bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200';
+          if (btn.dataset.shape === 'custom') {
+            btn.classList.add('col-span-2', 'sm:col-span-2');
+          }
+        });
+
+        if (state.shape === 'custom') {
+          customKContainer.classList.remove('hidden');
+        } else {
+          customKContainer.classList.add('hidden');
+        }
+
+        kBadge.textContent = `k = ${state.k.toFixed(2)}`;
+        renderRotorSVG();
+      }
+
+      // --- 7. Live SVG Rotor Cross-Section ---
+      function renderRotorSVG() {
+        const k = state.k;
+        const mat = MATERIALS[state.material];
+        const fillCol = mat.tint;
+        const strokeCol = '#e2e8f0';
+
+        const discGrad = document.getElementById('discGrad');
+        if (discGrad && discGrad.children.length >= 2) {
+          discGrad.children[0].setAttribute('stop-color', fillCol);
+          discGrad.children[1].setAttribute('stop-color', fillCol);
+        }
+        const taperGrad = document.getElementById('taperGrad');
+        if (taperGrad && taperGrad.children.length >= 2) {
+          taperGrad.children[0].setAttribute('stop-color', fillCol);
+          taperGrad.children[1].setAttribute('stop-color', fillCol);
+        }
+
+        let svgMarkup = '';
+        if (state.shape === 'disc') {
+          svgMarkup = `
+            <circle cx="60" cy="60" r="48" fill="url(#discGrad)" stroke="${strokeCol}" stroke-width="1.5" stroke-opacity="0.7" />
+            <circle cx="60" cy="60" r="32" fill="none" stroke="#f8fafc" stroke-width="1" opacity="0.2" />
+          `;
+        } else if (state.shape === 'ring') {
+          svgMarkup = `
+            <circle cx="60" cy="60" r="44" fill="none" stroke="${fillCol}" stroke-width="8" />
+            <circle cx="60" cy="60" r="48" fill="none" stroke="${strokeCol}" stroke-width="1.2" stroke-opacity="0.75" />
+            <circle cx="60" cy="60" r="40" fill="none" stroke="${strokeCol}" stroke-width="1" stroke-opacity="0.5" />
+            <line x1="60" y1="20" x2="60" y2="100" stroke="#475569" stroke-width="2.5" />
+            <line x1="20" y1="60" x2="100" y2="60" stroke="#475569" stroke-width="2.5" />
+          `;
+        } else if (state.shape === 'hollow') {
+          svgMarkup = `
+            <circle cx="60" cy="60" r="38" fill="none" stroke="${fillCol}" stroke-width="20" />
+            <circle cx="60" cy="60" r="48" fill="none" stroke="${strokeCol}" stroke-width="1.2" stroke-opacity="0.75" />
+            <circle cx="60" cy="60" r="28" fill="none" stroke="${strokeCol}" stroke-width="1" stroke-opacity="0.5" />
+            <line x1="60" y1="32" x2="60" y2="88" stroke="#475569" stroke-width="2.5" />
+            <line x1="32" y1="60" x2="88" y2="60" stroke="#475569" stroke-width="2.5" />
+          `;
+        } else if (state.shape === 'tapered') {
+          svgMarkup = `
+            <circle cx="60" cy="60" r="48" fill="url(#taperGrad)" stroke="${strokeCol}" stroke-width="1.2" stroke-opacity="0.7" />
+            <circle cx="60" cy="60" r="30" fill="${fillCol}" opacity="0.45" />
+            <circle cx="60" cy="60" r="18" fill="${fillCol}" opacity="0.7" />
+            <circle cx="60" cy="28" r="4.5" fill="#0f172a" stroke="${strokeCol}" stroke-width="1.2" />
+            <circle cx="60" cy="92" r="4.5" fill="#0f172a" stroke="${strokeCol}" stroke-width="1.2" />
+            <circle cx="28" cy="60" r="4.5" fill="#0f172a" stroke="${strokeCol}" stroke-width="1.2" />
+            <circle cx="92" cy="60" r="4.5" fill="#0f172a" stroke="${strokeCol}" stroke-width="1.2" />
+          `;
+        } else {
+          if (k >= 0.5) {
+            const innerRatio = Math.sqrt(Math.max(0, Math.min(0.92, 2 * k - 1)));
+            const outerR = 48;
+            const innerR = Math.max(8, innerRatio * outerR);
+            const midR = (outerR + innerR) / 2;
+            const strokeW = outerR - innerR;
+            svgMarkup = `
+              <circle cx="60" cy="60" r="${midR.toFixed(1)}" fill="none" stroke="${fillCol}" stroke-width="${strokeW.toFixed(1)}" />
+              <circle cx="60" cy="60" r="${outerR}" fill="none" stroke="${strokeCol}" stroke-width="1.2" stroke-opacity="0.75" />
+              <line x1="60" y1="${(60 - innerR).toFixed(1)}" x2="60" y2="${(60 + innerR).toFixed(1)}" stroke="#475569" stroke-width="2" />
+              <line x1="${(60 - innerR).toFixed(1)}" y1="60" x2="${(60 + innerR).toFixed(1)}" y2="60" stroke="#475569" stroke-width="2" />
+            `;
+          } else {
+            const coreR = Math.max(12, Math.min(44, k * 80));
+            svgMarkup = `
+              <circle cx="60" cy="60" r="48" fill="#0f172a" stroke="${strokeCol}" stroke-width="1.2" stroke-opacity="0.7" />
+              <circle cx="60" cy="60" r="${coreR.toFixed(1)}" fill="${fillCol}" opacity="0.8" />
+            `;
+          }
+        }
+        rotorGeometry.innerHTML = svgMarkup;
+        rotorShapeCaption.textContent = `${SHAPES[state.shape].name} (k = ${k.toFixed(2)})`;
+      }
+
+      // --- 8. Core Physics Calculation & Render ---
+      function updateCalculations() {
+        const D = getDiameterMeters();
+        const m = isFinite(state.mass) && state.mass > 0 ? state.mass : 0;
+        const N = isFinite(state.rpm) && state.rpm > 0 ? state.rpm : 0;
+        const k = Math.min(1, Math.max(0.05, isFinite(state.k) ? state.k : 0.5));
+        const cutoffPct = Math.min(95, Math.max(0, isFinite(state.cutoffPct) ? state.cutoffPct : 50));
+        const safeTipSpeed = MATERIALS[state.material].safeTipSpeed;
+
+        // Exact rotational kinetic energy in Wh
+        const E_Wh = (Math.PI ** 2 / 25920000) * k * m * (D ** 2) * (N ** 2);
+        const dodFraction = 1 - (cutoffPct / 100) ** 2;
+        const E_usable_Wh = E_Wh * dodFraction;
+        const E_J = E_Wh * 3600;
+        const v_tip = (Math.PI * D * N) / 60;
+        const mach = v_tip / 343;
+        const I = k * m * ((D / 2) ** 2);
+        const omega = (2 * Math.PI * N) / 60;
+        const specificEnergy = m > 0 ? E_Wh / m : 0;
+
+        // Primary Energy Readouts
+        const totalFmt = formatEnergyWh(E_Wh);
+        totalEnergyValue.textContent = totalFmt.num;
+        totalEnergyUnit.textContent = totalFmt.unit;
+
+        const usableFmt = formatEnergyWh(E_usable_Wh);
+        usableEnergyValue.textContent = usableFmt.num;
+        usableEnergyUnit.textContent = usableFmt.unit;
+        usableWindowLabel.textContent = `${cutoffPct}%–100% RPM`;
+
+        cutoffDisplay.textContent = `${cutoffPct}%`;
+        dodDisplay.textContent = `${(dodFraction * 100).toFixed(1)}% usable (DoD)`;
+
+        // Secondary Engineering Metrics
+        metricTipspeed.textContent = formatNumber(v_tip, 1);
+        metricMach.textContent = `Mach ${mach.toFixed(2)}`;
+        metricSpecific.textContent = formatNumber(specificEnergy, 2);
+        metricInertia.textContent = formatScientificOrClean(I);
+        metricOmega.textContent = `ω = ${formatScientificOrClean(omega)} rad/s`;
+
+        const joulesFmt = formatScaledSI(E_J, ['J', 'kJ', 'MJ', 'GJ', 'TJ', 'PJ', 'EJ']);
+        metricJoulesVal.textContent = joulesFmt.num;
+        metricJoulesUnit.textContent = joulesFmt.unit;
+
+        // Material Stress Regime & Utilization Bar
+        const utilPct = safeTipSpeed > 0 ? (v_tip / safeTipSpeed) * 100 : 0;
+        stressPctLabel.textContent = `${utilPct.toFixed(1)}% of safe tip speed`;
+        stressLimitLabel.textContent = `Limit: ${safeTipSpeed.toLocaleString('en-US')} m/s`;
+        stressBar.style.width = `${Math.min(100, utilPct)}%`;
+
+        if (utilPct > 100) {
+          stressBadge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border bg-rose-500/15 text-rose-400 border-rose-500/40';
+          stressDot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse';
+          stressText.textContent = 'Exceeds Burst Limit';
+          stressBar.className = 'h-full rounded-full transition-all duration-150 bg-rose-500';
+          rotorGlowRing.setAttribute('stroke', '#f43f5e');
+        } else if (utilPct >= 90) {
+          stressBadge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border bg-amber-500/15 text-amber-300 border-amber-500/40';
+          stressDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          stressText.textContent = 'Near Limit';
+          stressBar.className = 'h-full rounded-full transition-all duration-150 bg-amber-400';
+          rotorGlowRing.setAttribute('stroke', '#fbbf24');
+        } else {
+          stressBadge.className = 'inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold border bg-emerald-500/15 text-emerald-400 border-emerald-500/30';
+          stressDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          stressText.textContent = 'Safe';
+          stressBar.className = 'h-full rounded-full transition-all duration-150 bg-emerald-400';
+          rotorGlowRing.setAttribute('stroke', 'transparent');
+        }
+      }
+
+      // --- 9. Event Listeners ---
+      unitBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const newUnit = btn.dataset.unit;
+          if (newUnit === state.unit) return;
+          state.unit = newUnit;
+          state.diameterVal = UNITS[newUnit].defaultVal;
+          updateDiameterUI();
+          recalculateAutoMass(false);
+          recalculateDynamicRpm(true);
+          updateCalculations();
+        });
+      });
+
+      diameterSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val) && val > 0) {
+          state.diameterVal = val;
+          updateDiameterUI();
+          recalculateAutoMass(false);
+          recalculateDynamicRpm(true);
+          updateCalculations();
+        }
+      });
+
+      diameterInput.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val) && val > 0) {
+          state.diameterVal = val;
+          const u = UNITS[state.unit];
+          diameterSlider.value = String(Math.min(Math.max(val, u.min), u.max));
+          diameterMetersBadge.textContent = `= ${formatNumber(getDiameterMeters(), 2)} m`;
+          recalculateAutoMass(false);
+          recalculateDynamicRpm(true);
+          updateCalculations();
+        }
+      });
+
+      materialSelect.addEventListener('change', (e) => {
+        state.material = e.target.value;
+        updateMaterialUI();
+        recalculateAutoMass(false);
+        recalculateDynamicRpm(true);
+        updateCalculations();
+      });
+
+      massSlider.addEventListener('input', (e) => {
+        const sVal = parseFloat(e.target.value);
+        if (!isNaN(sVal)) {
+          state.mass = sliderToMass(sVal);
+          state.massManual = true;
+          updateMassUI(false);
+          updateCalculations();
+        }
+      });
+
+      massInput.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val) && val >= 0) {
+          state.mass = val;
+          state.massManual = true;
+          updateMassUI(true);
+          updateCalculations();
+        } else if (e.target.value === '') {
+          state.mass = 0;
+          updateCalculations();
+        }
+      });
+
+      massResetBtn.addEventListener('click', () => {
+        recalculateAutoMass(true);
+        updateCalculations();
+      });
+
+      rpmSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val) && val >= 0) {
+          state.rpm = val;
+          state.rpmManual = true;
+          updateRpmUI(false);
+          updateCalculations();
+        }
+      });
+
+      rpmInput.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val) && val >= 0) {
+          state.rpm = val;
+          state.rpmManual = true;
+          updateRpmUI(true);
+          updateCalculations();
+        } else if (e.target.value === '') {
+          state.rpm = 0;
+          updateCalculations();
+        }
+      });
+
+      rpmSnapBtn.addEventListener('click', () => {
+        recalculateDynamicRpm(true);
+        updateCalculations();
+      });
+
+      shapeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.shape = btn.dataset.shape;
+          if (state.shape === 'custom') {
+            const cVal = parseFloat(customKInput.value);
+            state.k = isNaN(cVal) ? 0.6 : Math.min(1, Math.max(0.05, cVal));
+          } else {
+            state.k = parseFloat(btn.dataset.k);
+          }
+          updateShapeUI();
+          recalculateAutoMass(false);
+          updateCalculations();
+        });
+      });
+
+      customKInput.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val)) {
+          state.k = Math.min(1, Math.max(0.05, val));
+          kBadge.textContent = `k = ${state.k.toFixed(2)}`;
+          renderRotorSVG();
+          updateCalculations();
+        }
+      });
+
+      cutoffSlider.addEventListener('input', (e) => {
+        state.cutoffPct = parseInt(e.target.value, 10) || 0;
+        updateCalculations();
+      });
+
+      // 4 One-Click Scale Presets
+      const PRESETS = {
+        centrifuge: { unit: 'm',  diameterVal: 0.4, material: 'titanium', shape: 'tapered', k: 0.35, cutoffPct: 0  },
+        worked:     { unit: 'm',  diameterVal: 0.5, material: 'hs_steel', shape: 'disc',    k: 0.50, cutoffPct: 50, manualMass: 20, manualRpm: 15000 },
+        grid:       { unit: 'm',  diameterVal: 2.0, material: 'carbon',   shape: 'hollow',  k: 0.75, cutoffPct: 50 },
+        km:         { unit: 'km', diameterVal: 1.0, material: 'granite',  shape: 'ring',    k: 1.00, cutoffPct: 50 }
+      };
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = PRESETS[btn.dataset.preset];
+          if (!p) return;
+
+          state.unit = p.unit;
+          state.diameterVal = p.diameterVal;
+          state.material = p.material;
+          state.shape = p.shape;
+          state.k = p.k;
+          state.cutoffPct = p.cutoffPct;
+          cutoffSlider.value = String(p.cutoffPct);
+
+          updateDiameterUI();
+          updateMaterialUI();
+          updateShapeUI();
+          recalculateAutoMass(true);
+          recalculateDynamicRpm(true);
+
+          // Apply explicit overrides if preset specifies them (e.g., Worked Example)
+          if (typeof p.manualMass === 'number') {
+            state.mass = p.manualMass;
+            state.massManual = true;
+            updateMassUI(false);
+          }
+          if (typeof p.manualRpm === 'number') {
+            state.rpm = p.manualRpm;
+            state.rpmManual = true;
+            updateRpmUI(false);
+          }
+
+          updateCalculations();
+        });
+      });
+
+      // --- 10. Continuous SVG Rotor Animation Loop ---
+      let angle = 0;
+      let lastTime = performance.now();
+
+      function startAnimation() {
+        function animate(now) {
+          // Clamp delta-time to prevent jumps after tab switches
+          const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
+          lastTime = now;
+
+          if (state.rpm > 0) {
+            const safeTipSpeed = MATERIALS[state.material].safeTipSpeed;
+            const vTip = (Math.PI * getDiameterMeters() * state.rpm) / 60;
+            const speedRatio = safeTipSpeed > 0 ? Math.min(1.5, vTip / safeTipSpeed) : 0;
+            // Visually readable angular velocity (35°/s to 520°/s) across all scales
+            const degPerSec = 35 + speedRatio * 340;
+            angle = (angle + degPerSec * dt) % 360;
+            rotorGroup.setAttribute('transform', `rotate(${angle.toFixed(1)} 60 60)`);
+          }
+          requestAnimationFrame(animate);
+        }
+        requestAnimationFrame(animate);
+      }
+
+      // --- 11. Immediate Initialization ---
+      updateDiameterUI();
+      updateMaterialUI();
+      updateShapeUI();
+      recalculateAutoMass(true);
+      recalculateDynamicRpm(true);
+      updateCalculations();
+      startAnimation();
+    })();
+  </script>
+</body>
+</html>
